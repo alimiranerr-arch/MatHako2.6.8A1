@@ -112,6 +112,93 @@ service cloud.firestore {
   match /publicRateLimits/{id}{allow read,write:if false;}
   match /loginFailures/{id}{allow read:if admin();allow write:if false;}
   match /{path=**}/messages/{id}{allow read:if admin();}
+
+  // ORVEX public social network. All writes require a verified Firebase account.
+  function orvexMember(){return request.auth!=null && request.auth.token.email_verified==true && (!exists(/databases/$(database)/documents/users/$(request.auth.uid)) || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.banned!=true);}
+  match /orvexProfiles/{uid}{
+    allow read:if orvexMember();
+    allow create:if orvexMember() && request.auth.uid==uid
+      && request.resource.data.keys().hasOnly(['uid','displayName','photoURL','bio','createdAt','updatedAt'])
+      && request.resource.data.uid==uid
+      && request.resource.data.displayName is string
+      && request.resource.data.displayName.size()>=2
+      && request.resource.data.displayName.size()<=32
+      && request.resource.data.photoURL is string
+      && request.resource.data.photoURL.size()<=500
+      && request.resource.data.bio is string
+      && request.resource.data.bio.size()<=160;
+    allow update:if orvexMember() && request.auth.uid==uid
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','photoURL','bio','updatedAt'])
+      && request.resource.data.displayName is string
+      && request.resource.data.displayName.size()>=2
+      && request.resource.data.displayName.size()<=32
+      && request.resource.data.photoURL is string
+      && request.resource.data.photoURL.size()<=500
+      && request.resource.data.bio is string
+      && request.resource.data.bio.size()<=160;
+    allow delete:if false;
+  }
+  match /orvexPosts/{postId}{
+    allow read:if orvexMember() && resource.data.visibility=='public';
+    allow create:if orvexMember()
+      && request.resource.data.keys().hasOnly(['authorUid','authorName','text','hashtags','visibility','createdAt'])
+      && request.resource.data.authorUid==request.auth.uid
+      && request.resource.data.authorName is string
+      && request.resource.data.authorName.size()>=2
+      && request.resource.data.authorName.size()<=32
+      && request.resource.data.text is string
+      && request.resource.data.text.size()>=1
+      && request.resource.data.text.size()<=700
+      && request.resource.data.hashtags is list
+      && request.resource.data.hashtags.size()<=20
+      && request.resource.data.visibility=='public'
+      && request.resource.data.createdAt==request.time;
+    allow update:if orvexMember() && resource.data.authorUid==request.auth.uid
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','hashtags','updatedAt'])
+      && request.resource.data.text is string
+      && request.resource.data.text.size()>=1
+      && request.resource.data.text.size()<=700
+      && request.resource.data.hashtags is list
+      && request.resource.data.hashtags.size()<=20;
+    allow delete:if orvexMember() && resource.data.authorUid==request.auth.uid;
+    match /likes/{uid}{
+      allow read:if orvexMember();
+      allow create:if orvexMember() && request.auth.uid==uid
+        && request.resource.data.keys().hasOnly(['uid','createdAt'])
+        && request.resource.data.uid==uid
+        && request.resource.data.createdAt==request.time;
+      allow delete:if orvexMember() && request.auth.uid==uid;
+      allow update:if false;
+    }
+    match /comments/{commentId}{
+      allow read:if orvexMember();
+      allow create:if orvexMember()
+        && request.resource.data.keys().hasOnly(['authorUid','authorName','text','createdAt'])
+        && request.resource.data.authorUid==request.auth.uid
+        && request.resource.data.authorName is string
+        && request.resource.data.authorName.size()>=2
+        && request.resource.data.authorName.size()<=32
+        && request.resource.data.text is string
+        && request.resource.data.text.size()>=1
+        && request.resource.data.text.size()<=300
+        && request.resource.data.createdAt==request.time;
+      allow update:if false;
+      allow delete:if orvexMember() && resource.data.authorUid==request.auth.uid;
+    }
+  }
+  match /orvexFollows/{followId}{
+    allow read:if orvexMember();
+    allow create:if orvexMember()
+      && request.resource.data.keys().hasOnly(['followerUid','followedUid','createdAt'])
+      && request.resource.data.followerUid==request.auth.uid
+      && request.resource.data.followedUid is string
+      && request.resource.data.followedUid!=request.auth.uid
+      && request.resource.data.createdAt==request.time
+      && followId==request.auth.uid+'_'+request.resource.data.followedUid;
+    allow delete:if orvexMember() && resource.data.followerUid==request.auth.uid;
+    allow update:if false;
+  }
+
   match /{document=**}{allow read,write:if false;}
  }
 }
