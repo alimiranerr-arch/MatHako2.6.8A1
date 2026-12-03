@@ -114,7 +114,7 @@ window.firebaseConfig = {
       if(auth.currentUser?.uid!==user.uid)return;
       return auth.currentUser.getIdTokenResult().then(token=>{
        state.admin=token.claims.admin===true&&user.email===ADMIN&&user.emailVerified;
-       showAdmin(state.admin);if(state.admin)loadAdminSettings().catch(e=>console.warn('Admin ayarları:',e));
+       showAdmin(state.admin);if(state.admin){window.dispatchEvent(new Event('mm-admin-ready'));loadAdminSettings().catch(e=>console.warn('Admin ayarları:',e));}
       });
      }).catch(e=>console.warn('Admin claim:',e.message));
     }
