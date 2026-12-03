@@ -141,6 +141,12 @@
   const select=$('playerMarketItem'),btn=$('playerMarketListBtn'),out=$('playerMarketMsg'),box=$('playerMarketListings');
   if(!c()?.user||!c()?.db)return;
   stopPlayerMarket?.();stopPlayerMarketListings?.();
+  if(!c().user.emailVerified){
+   if(out)out.textContent='Oyuncu Pazarı için Gmail adresini doğrulamalısın. Doğruladıktan sonra sayfayı yenile.';
+   if(box)box.textContent='İlanları görmek ve alışveriş yapmak için doğrulanmış Gmail hesabı gerekir.';
+   if(btn)btn.disabled=true;
+   return;
+  }
   const drawOwned=()=>{
    if(!select)return;
    const inv=Array.isArray(window.MMCloud?.userData?.inventory)?window.MMCloud.userData.inventory:[];
