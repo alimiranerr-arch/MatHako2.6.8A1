@@ -135,6 +135,7 @@ test('Ana menü sekmeleri birbirinden bağımsız panelleri açıyor ve koyu tem
 test('Görevler güvenli callable üzerinden yükleniyor; envanter ve pazar hata kodları ayrılmış', () => {
   const features=fs.readFileSync(path.join(root,'features.js'),'utf8');
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const duels=fs.readFileSync(path.join(root,'duels.js'),'utf8');
   assert.ok(features.includes("call('getDailyTasks',{})"));
   assert.ok(!features.includes("collection('dailyTasks').where('active','==',true)"));
   assert.ok(features.includes("'0142'"));
