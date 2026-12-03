@@ -150,6 +150,9 @@ test('Görevler güvenli callable üzerinden yükleniyor; envanter ve pazar hata
   assert.ok(html.includes('data-m="balance"'));
   assert.ok(features.includes("if(!c().user.emailVerified)"));
   assert.ok(features.includes('Oyuncu Pazarı için Gmail adresini doğrulamalısın.'));
+  assert.ok(features.includes("call('publishDailyTask',{title,mode:'any'"));
+  assert.ok(features.includes("subscribe('teacherRequests','adminTeacherRequestsList','teacher')"));
+  assert.ok(features.includes("subscribe('feedback','adminFeedbackList','feedback')"));
   assert.ok(!html.includes('Admin tarafından yayınlanan GIF görevleri'));
 });
 
