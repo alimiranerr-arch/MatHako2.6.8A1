@@ -100,7 +100,7 @@ test('Emoji ve kart ekipman sistemi güvenli ve arayüze bağlı', () => {
   assert.ok(backend.includes('exports.setInventoryLoadout=onCall'));
   assert.ok(backend.includes("owns(id,'emoji')") && backend.includes("owns(id,'card')"));
   assert.ok(backend.includes('emojis.length!==5||cards.length!==5'));
-  assert.ok(features.includes("while(emojis.length<5)emojis.push('');while(cards.length<5)cards.push('')"));
+  assert.ok(features.includes('const normalize=(values,items)=>'));
   assert.ok(features.includes("addEventListener('drop'") && features.includes("addEventListener('click'"));
   assert.ok(social.includes("const emoji=w.MMEquipped?.emojis?.[0]?.emoji||''"));
   assert.ok(game.includes('w.MMEquipped?.cards') && game.includes('w.MMEquipped?.emojis'));
