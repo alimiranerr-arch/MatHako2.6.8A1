@@ -31,7 +31,7 @@ function watchOnline(){
   const cutoff=w.firebase.firestore.Timestamp.fromMillis(Date.now()-90000);
   stopOnline=c().db.collection('onlinePresence').where('lastSeen','>',cutoff).onSnapshot(s=>{
    const users=s.docs.map(d=>d.data()).filter(x=>x&&x.uid);
-   const count=$('onlineCount');if(count)count.textContent=String(users.length);
+   const count=$('onlineCount');if(count&&count.dataset.adminOverride!=='true')count.textContent=String(users.length);
    const names=$('onlineNames');
    if(names)names.textContent=users.length?'Çevrimiçi oyuncular: '+users.map(x=>String(x.displayName||'Oyuncu')).slice(0,25).join(' · '):'Şu anda çevrimiçi oyuncu yok.';
    const pill=count?.closest('.pill');if(pill)pill.title=users.length?'Çevrimiçi: '+users.map(x=>String(x.displayName||'Oyuncu')).join(', '):'Çevrimiçi kullanıcı yok.';
