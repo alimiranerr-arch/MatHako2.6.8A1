@@ -132,11 +132,11 @@ test('Ana menü sekmeleri birbirinden bağımsız panelleri açıyor ve koyu tem
   assert.ok(css.includes('body[data-mm-mode="dark"] .home-tabs'));
 });
 
-test('Görev, envanter ve oyuncu pazarı hata kodları ayrılmış; görevler Firestore üzerinden okunuyor', () => {
+test('Görevler güvenli callable üzerinden yükleniyor; envanter ve pazar hata kodları ayrılmış', () => {
   const features=fs.readFileSync(path.join(root,'features.js'),'utf8');
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-  assert.ok(features.includes("collection('dailyTasks').where('active','==',true)"));
-  assert.ok(features.includes("collection('dailyTaskClaims').where('uid','==',c().user.uid)"));
+  assert.ok(features.includes("call('getDailyTasks',{})"));
+  assert.ok(!features.includes("collection('dailyTasks').where('active','==',true)"));
   assert.ok(features.includes("'0142'"));
   assert.ok(features.includes("'0138'"));
   assert.ok(features.includes("'0140'"));
@@ -160,6 +160,7 @@ test('Çevrimiçi oyuncu durumu güvenli presence kayıtlarıyla izleniyor', () 
   assert.ok(client.includes("collection('onlinePresence')"));
   assert.ok(client.includes('setInterval(update,30000)'));
   assert.ok(duels.includes("collection('onlinePresence').where('lastSeen'"));
+  assert.ok(duels.includes("if(!c().user.emailVerified)"));
   assert.ok(duels.includes("$('onlineNames')"));
   assert.ok(fs.readFileSync(path.join(root,'index.html'),'utf8').includes('id="onlineNames"'));
   assert.ok(rules.includes('match /onlinePresence/{uid}'));
