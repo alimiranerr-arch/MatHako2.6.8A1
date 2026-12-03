@@ -310,6 +310,26 @@
   subscribe('feedback','adminFeedbackList','feedback');
   subscribe('teacherRequests','adminTeacherRequestsList','teacher');
   subscribe('messageReports','adminReportsFeed','report');
+  const showChatTab=key=>{document.querySelectorAll('#adminChatSeg [data-achat]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.achat===key)));[['groups','adminGroupsFeed'],['dms','adminDmsFeed'],['messages','adminMessageFeed'],['reports','adminReportsFeed']].forEach(([k,id])=>$(id)?.classList.toggle('hide',k!==key));};
+  document.querySelectorAll('#adminChatSeg [data-achat]').forEach(b=>{if(b.dataset.bound)return;b.dataset.bound='1';b.addEventListener('click',()=>showChatTab(b.dataset.achat));});
+  const chatStop=c().db.collection('chats').orderBy('createdAt','desc').limit(40).onSnapshot(s=>{
+   const groups=$('adminGroupsFeed'),dms=$('adminDmsFeed');if(groups)groups.replaceChildren();if(dms)dms.replaceChildren();
+   if(s.empty){if(groups)groups.textContent='Henüz grup sohbeti yok.';if(dms)dms.textContent='Henüz özel sohbet yok.';return;}
+   s.docs.forEach(doc=>{
+    const x=doc.data(),isGroup=x.type==='group',box=isGroup?groups:dms;if(!box)return;
+    const card=document.createElement('article'),head=document.createElement('b'),meta=document.createElement('p'),button=document.createElement('button');
+    card.className='card';head.textContent=(isGroup?'👥 ':'✉️ ')+(x.title||'Sohbet');meta.className='note';meta.textContent='Üye sayısı: '+(Array.isArray(x.memberIds)?x.memberIds.length:0);
+    button.type='button';button.className='btn';button.textContent='Son mesajları gör';button.addEventListener('click',async()=>{
+     const feed=$('adminMessageFeed');if(!feed)return;feed.replaceChildren();const loading=document.createElement('p');loading.textContent='Mesajlar yükleniyor…';feed.appendChild(loading);showChatTab('messages');
+     try{const messages=await c().db.collection('chats').doc(doc.id).collection('messages').orderBy('createdAt','desc').limit(10).get();feed.replaceChildren();if(messages.empty){feed.textContent='Bu sohbette henüz mesaj yok.';return;}messages.docs.forEach(m=>{const data=m.data(),line=document.createElement('article'),who=document.createElement('b'),body=document.createElement('p'),when=document.createElement('small');line.className='card';who.textContent=String(data.senderName||'Kullanıcı');body.textContent=String(data.text||'[Medya mesajı]');when.textContent=data.createdAt?.toDate?.().toLocaleString('tr-TR')||'';line.append(who,body,when);feed.appendChild(line);});}
+     catch(e){feed.textContent='Mesajlar yüklenemedi: '+e.message;}
+    });
+    card.append(head,meta,button);box.appendChild(card);
+   });
+   if(groups&&!groups.children.length)groups.textContent='Henüz grup sohbeti yok.';
+   if(dms&&!dms.children.length)dms.textContent='Henüz özel sohbet yok.';
+  },e=>{const groups=$('adminGroupsFeed');if(groups)groups.textContent='Sohbetler yüklenemedi: '+e.message;});
+  adminStops.push(chatStop);
  }
  function init(){bind();bindPdf();bindPublicForms();let started=false;const startForUser=user=>{const uid=user?.uid;if(!uid)return;Promise.resolve(c()?.profileReady).then(ok=>{if(c()?.user?.uid!==uid)return;if(ok===false){if($('dailyTasks'))$('dailyTasks').textContent='Profil eşitlemesi tamamlanamadı. Sayfayı yenileyip tekrar dene.';return;}renderShop();loadUser();bindPlayerMarket();bindProfile();bindTransfers();loadTasks();admin();watchAdminSubmissions();}).catch(e=>{console.warn('Kullanıcı modülleri başlatılamadı:',e);});};window.addEventListener('mm-auth-ready',e=>{if(!e.detail.user){applyMiniPassAccess(null);started=false;adminStops.forEach(fn=>fn());adminStops=[];stopShop?.();stopPlayerMarket?.();stopPlayerMarketListings?.();stopUser?.();stopCurriculum?.();stopTransfers.forEach(fn=>fn());stopTransfers=[];if($('trTo'))$('trTo').replaceChildren();if($('trList')){$('trList').replaceChildren();$('trList').dataset.live='';}if($('inventory'))$('inventory').replaceChildren();if($('dailyTasks'))$('dailyTasks').textContent='Görevleri görmek için giriş yap.';if($('profileView'))$('profileView').textContent='Profil bilgileri için giriş yap.';if($('ownedMemberships'))$('ownedMemberships').textContent='';if($('activePassBadge'))$('activePassBadge').textContent='';document.querySelectorAll('[data-coins]').forEach(x=>x.textContent='0');return;}applyMiniPassAccess(e.detail.user);if(started)return;started=true;watchCurriculum();bindProfile();startForUser(e.detail.user);});if(c()?.user){applyMiniPassAccess(c().user);started=true;watchCurriculum();bindProfile();startForUser(c().user);}else{applyMiniPassAccess(null);}}
  document.addEventListener('DOMContentLoaded',init);w.MatematikMacerasi=w.MatematikMacerasi||{};w.MatematikMacerasi.register?.('features',{renderShop});
