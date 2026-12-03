@@ -4,12 +4,20 @@ const FIRESTORE_BASE = "https://firestore.googleapis.com/v1/projects/hakosupport
 const siteId = document.body?.dataset?.siteId;
 
 function isHakoSupportAdmin() {
+  const matches = user =>
+    String(user?.email || "").toLowerCase() === "alimiranerr@gmail.com" &&
+    user?.emailVerified === true;
   try {
+    // Prefer the live Firebase session; Firebase Auth commonly persists in IndexedDB,
+    // so localStorage alone is not a reliable source of the signed-in account.
+    if (matches(window.MMCloud?.user) && window.MMCloud?.user?.emailVerified === true) return true;
+    if (window.MMCloud?.admin === true) return true;
+    if (window.firebase?.apps?.length && matches(window.firebase.auth().currentUser)) return true;
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (!key || !key.startsWith("firebase:authUser:") || !key.endsWith(":[DEFAULT]")) continue;
       const user = JSON.parse(localStorage.getItem(key) || "null");
-      if (String(user?.email || "").toLowerCase() === "alimiranerr@gmail.com" && user?.emailVerified !== false) return true;
+      if (matches(user)) return true;
     }
   } catch (_) {}
   return false;
@@ -61,6 +69,18 @@ if (siteId && !isHakoSupportAdmin()) {
     expiryTimer = null;
   }
 
+  // A Firebase auth event can arrive after this independent notice widget starts.
+  // Re-check the real session when auth resolves and immediately remove the public
+  // blocking notice for the verified site administrator.
+  window.addEventListener("mm-auth-ready", event => {
+    const user = event.detail?.user;
+    if (event.detail?.admin === true ||
+        (String(user?.email || "").toLowerCase() === "alimiranerr@gmail.com" && user?.emailVerified === true)) {
+      hideNotice();
+    }
+  });
+  window.addEventListener("mm-admin-ready", hideNotice);
+
   function scheduleExpiry(end) {
     if (expiryTimer) clearTimeout(expiryTimer);
     expiryTimer = null;
@@ -109,6 +129,10 @@ if (siteId && !isHakoSupportAdmin()) {
 
   async function refreshNotice() {
     if (!document.body.contains(overlay)) return;
+    if (isHakoSupportAdmin() || window.MMCloud?.admin === true) {
+      hideNotice();
+      return;
+    }
     try {
       const url = FIRESTORE_BASE + encodeURIComponent(siteId) + "?key=" + encodeURIComponent(FIREBASE_API_KEY);
       const response = await fetch(url, { cache: "no-store" });
