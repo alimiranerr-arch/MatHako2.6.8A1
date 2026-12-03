@@ -105,9 +105,9 @@
         let worker=String(w.MMStorageWorkerUrl||'');while(worker.endsWith('/'))worker=worker.slice(0,-1);
  function renderLoadout(root,u){
   if(!root)return;
-  const inventory=Array.isArray(u.inventory)?u.inventory:[],emojis=Array.isArray(u.equippedEmojis)?u.equippedEmojis.slice(0,5):[],cards=Array.isArray(u.equippedCards)?u.equippedCards.slice(0,5):[];
-  while(emojis.length<5)emojis.push('');while(cards.length<5)cards.push('');
-  const keyOf=x=>x.itemId||x.id,ownedEmojis=inventory.filter(x=>x.type==='emoji'&&keyOf(x)),ownedCards=inventory.filter(x=>x.type==='card'&&keyOf(x));
+  const inventory=Array.isArray(u.inventory)?u.inventory:[],keyOf=x=>x.itemId||x.id,ownedEmojis=inventory.filter(x=>x.type==='emoji'&&keyOf(x)),ownedCards=inventory.filter(x=>x.type==='card'&&keyOf(x));
+  const normalize=(values,items)=>{const seen=new Set(),valid=(Array.isArray(values)?values:[]).slice(0,5).map(id=>{if(typeof id!=='string'||!id||seen.has(id)||!items.some(x=>keyOf(x)===id))return '';seen.add(id);return id;});while(valid.length<5)valid.push('');return valid;};
+  const emojis=normalize(u.equippedEmojis,ownedEmojis),cards=normalize(u.equippedCards,ownedCards);
   w.MMEquipped={emojis:emojis.map(id=>inventory.find(x=>keyOf(x)===id)).filter(Boolean),cards:cards.map(id=>inventory.find(x=>keyOf(x)===id)).filter(Boolean)};
   root.replaceChildren();let selected=null;
   const title=document.createElement('p');title.className='note';title.textContent='Envanterindeki öğeyi sürükleyerek veya önce öğeye sonra slota dokunarak yerleştir. Her bölümde 5 slot var.';root.appendChild(title);
