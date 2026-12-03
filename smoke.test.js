@@ -142,7 +142,8 @@ test('Görevler güvenli callable üzerinden yükleniyor; envanter ve pazar hata
   assert.ok(features.includes("'0138'"));
   assert.ok(features.includes("'0140'"));
   assert.ok(features.includes("'0136'"));
-  assert.ok(features.includes("call('setTermMode',{mode})"));
+  const client=fs.readFileSync(path.join(root,'firebase-client.js'),'utf8');
+  assert.ok(client.includes("call('setTermMode',{mode})"));
   assert.ok(features.includes("addTopic('Karışık','🎲 ')"));
   assert.ok(features.includes("cards:cards.map(id=>inventory.find(x=>keyOf(x)===id))"));
   assert.ok(duels.includes("['medium','Orta']"));
