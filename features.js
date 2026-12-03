@@ -1,5 +1,5 @@
 /* Market, üyelik, günlük çark, unvan ve mevsim temaları. Ödemeler gerçek para değil oyun altınıdır. */
-(function(w){const $=id=>document.getElementById(id),c=()=>w.MMCloud;let unsub=[],stopShop=null,stopCurriculum=null,stopUser=null,stopTransfers=[];
+(function(w){const $=id=>document.getElementById(id),c=()=>w.MMCloud;let unsub=[],stopShop=null,stopCurriculum=null,stopUser=null,stopTransfers=[],adminStops=[];
  const call=(n,d)=>c().fn.httpsCallable(n)(d||{});
  function renderShop(){
   const shop=$('shop');if(!shop)return;
@@ -262,8 +262,55 @@
    catch(e){w.MMError?.show?.(e.message||'Günlük ödül alınamadı.',124);claim.disabled=false;}
   });}
  }
- function admin(){}
- function watchAdminSubmissions(){}
- function init(){bind();bindPdf();bindPublicForms();let started=false;const startForUser=user=>{const uid=user?.uid;if(!uid)return;Promise.resolve(c()?.profileReady).then(ok=>{if(c()?.user?.uid!==uid)return;if(ok===false){if($('dailyTasks'))$('dailyTasks').textContent='Profil eşitlemesi tamamlanamadı. Sayfayı yenileyip tekrar dene.';return;}renderShop();loadUser();bindPlayerMarket();bindProfile();bindTransfers();loadTasks();admin();watchAdminSubmissions();}).catch(e=>{console.warn('Kullanıcı modülleri başlatılamadı:',e);});};window.addEventListener('mm-auth-ready',e=>{if(!e.detail.user){applyMiniPassAccess(null);started=false;stopShop?.();stopPlayerMarket?.();stopPlayerMarketListings?.();stopUser?.();stopCurriculum?.();stopTransfers.forEach(fn=>fn());stopTransfers=[];if($('trTo'))$('trTo').replaceChildren();if($('trList')){$('trList').replaceChildren();$('trList').dataset.live='';}if($('inventory'))$('inventory').replaceChildren();if($('dailyTasks'))$('dailyTasks').textContent='Görevleri görmek için giriş yap.';if($('profileView'))$('profileView').textContent='Profil bilgileri için giriş yap.';if($('ownedMemberships'))$('ownedMemberships').textContent='';if($('activePassBadge'))$('activePassBadge').textContent='';document.querySelectorAll('[data-coins]').forEach(x=>x.textContent='0');return;}applyMiniPassAccess(e.detail.user);if(started)return;started=true;watchCurriculum();bindProfile();startForUser(e.detail.user);});if(c()?.user){applyMiniPassAccess(c().user);started=true;watchCurriculum();bindProfile();startForUser(c().user);}else{applyMiniPassAccess(null);}}
+ function admin(){
+  const btn=$('admPublishTaskBtn');if(!btn||btn.dataset.bound)return;btn.dataset.bound='1';
+  btn.addEventListener('click',async()=>{
+   const out=$('admTaskMsg'),title=String($('admTaskText')?.value||'').trim(),reward=Number($('admTaskReward')?.value),file=$('admTaskGifFile')?.files?.[0];
+   if(!c()?.admin){if(out)out.textContent='Bu işlem yalnızca yönetici hesabına açıktır.';return;}
+   if(!title||title.length>80||!Number.isSafeInteger(reward)||reward<5||reward>10000){if(out)out.textContent='Görev başlığı ve 5-10.000 arası tam sayı altın ödülü gerekli.';return;}
+   let gifUrl=String($('admTaskGifUrl')?.value||'').trim();
+   btn.disabled=true;if(out)out.textContent='Görev yayınlanıyor…';
+   try{
+    if(file){
+     if(file.size>10*1024*1024||!['image/gif','image/webp','image/png'].includes(file.type))throw Error('GIF, WebP veya PNG; en fazla 10 MB yükle.');
+     const safeName=file.name.replace(/[^\\w.-]/g,'_'),path='taskMedia/'+Date.now()+'_'+safeName,ref=w.firebase.storage().ref(path);
+     await ref.put(file);gifUrl=await ref.getDownloadURL();
+    }
+    if(gifUrl&&!/^https:\\/\\//i.test(gifUrl))throw Error('GIF bağlantısı HTTPS ile başlamalı.');
+    await call('publishDailyTask',{title,mode:'any',minScore:30,minQuestions:5,reward,gifUrl});
+    if(out)out.textContent='Görev yayınlandı. Tamamlamak için herhangi bir modda en az 5 soru ve 30 puan gerekli.';
+    if($('admTaskText'))$('admTaskText').value='';if($('admTaskReward'))$('admTaskReward').value='';if($('admTaskGifUrl'))$('admTaskGifUrl').value='';if($('admTaskGifFile'))$('admTaskGifFile').value='';
+    loadTasks();
+   }catch(e){if(out)out.textContent='Görev yayınlanamadı: '+(e.message||'Bilinmeyen hata');}
+   finally{btn.disabled=false;}
+  });
+ }
+ function watchAdminSubmissions(){
+  adminStops.forEach(fn=>fn());adminStops=[];
+  if(!c()?.admin||!c()?.db)return;
+  const render=(id,snapshot,kind)=>{
+   const box=$(id);if(!box)return;box.replaceChildren();
+   if(snapshot.empty){box.textContent='Yeni kayıt yok.';return;}
+   snapshot.docs.forEach(doc=>{
+    const x=doc.data(),card=document.createElement('article'),head=document.createElement('b'),body=document.createElement('p'),meta=document.createElement('p');
+    card.className='card';head.textContent=kind==='feedback'?(x.kind||'Geri bildirim')+' · '+(x.playerName||'Oyuncu'):kind==='teacher'?(x.name||'Öğretmen başvurusu')+' · '+(x.school||'Okul belirtilmedi'):'Mesaj bildirimi · '+(x.senderName||'Kullanıcı');
+    body.textContent=kind==='feedback'?String(x.message||''):kind==='teacher'?String(x.message||x.request||''):String(x.reason||'')+' — '+String(x.messageText||'');
+    meta.className='note';meta.textContent=kind==='feedback'?(x.status==='replied'?'Yanıtlandı':'Yanıt bekliyor'):kind==='teacher'?String(x.contact==='E-posta'?x.email:x.phone||'')+' · '+String(x.className||''):'Durum: '+String(x.status||'new');
+    card.append(head,body,meta);
+    if(kind==='feedback'&&x.status!=='replied'){
+     const reply=document.createElement('button');reply.type='button';reply.className='btn';reply.textContent='Yanıtla';reply.addEventListener('click',async()=>{const value=prompt('Kullanıcıya gönderilecek yanıtı yaz:');if(!value?.trim())return;reply.disabled=true;try{await call('replyFeedback',{feedbackId:doc.id,reply:value.trim()});}catch(e){alert('Yanıt gönderilemedi: '+e.message);}finally{reply.disabled=false;}});card.appendChild(reply);
+    }
+    if(kind==='report'&&x.status!=='resolved'){
+     const resolve=document.createElement('button');resolve.type='button';resolve.className='btn';resolve.textContent='İncelendi olarak işaretle';resolve.addEventListener('click',async()=>{resolve.disabled=true;try{await call('resolveMessageReport',{reportId:doc.id});}catch(e){alert('Bildirim kapatılamadı: '+e.message);}finally{resolve.disabled=false;}});card.appendChild(resolve);
+    }
+    box.appendChild(card);
+   });
+  };
+  const subscribe=(collection,id,kind)=>{const stop=c().db.collection(collection).orderBy('createdAt','desc').limit(30).onSnapshot(s=>render(id,s,kind),e=>{const box=$(id);if(box)box.textContent='Kayıtlar yüklenemedi: '+e.message;console.warn('Yönetici kayıtları:',collection,e);});adminStops.push(stop);};
+  subscribe('feedback','adminFeedbackList','feedback');
+  subscribe('teacherRequests','adminTeacherRequestsList','teacher');
+  subscribe('messageReports','adminReportsFeed','report');
+ }
+ function init(){bind();bindPdf();bindPublicForms();let started=false;const startForUser=user=>{const uid=user?.uid;if(!uid)return;Promise.resolve(c()?.profileReady).then(ok=>{if(c()?.user?.uid!==uid)return;if(ok===false){if($('dailyTasks'))$('dailyTasks').textContent='Profil eşitlemesi tamamlanamadı. Sayfayı yenileyip tekrar dene.';return;}renderShop();loadUser();bindPlayerMarket();bindProfile();bindTransfers();loadTasks();admin();watchAdminSubmissions();}).catch(e=>{console.warn('Kullanıcı modülleri başlatılamadı:',e);});};window.addEventListener('mm-auth-ready',e=>{if(!e.detail.user){applyMiniPassAccess(null);started=false;adminStops.forEach(fn=>fn());adminStops=[];stopShop?.();stopPlayerMarket?.();stopPlayerMarketListings?.();stopUser?.();stopCurriculum?.();stopTransfers.forEach(fn=>fn());stopTransfers=[];if($('trTo'))$('trTo').replaceChildren();if($('trList')){$('trList').replaceChildren();$('trList').dataset.live='';}if($('inventory'))$('inventory').replaceChildren();if($('dailyTasks'))$('dailyTasks').textContent='Görevleri görmek için giriş yap.';if($('profileView'))$('profileView').textContent='Profil bilgileri için giriş yap.';if($('ownedMemberships'))$('ownedMemberships').textContent='';if($('activePassBadge'))$('activePassBadge').textContent='';document.querySelectorAll('[data-coins]').forEach(x=>x.textContent='0');return;}applyMiniPassAccess(e.detail.user);if(started)return;started=true;watchCurriculum();bindProfile();startForUser(e.detail.user);});if(c()?.user){applyMiniPassAccess(c().user);started=true;watchCurriculum();bindProfile();startForUser(c().user);}else{applyMiniPassAccess(null);}}
  document.addEventListener('DOMContentLoaded',init);w.MatematikMacerasi=w.MatematikMacerasi||{};w.MatematikMacerasi.register?.('features',{renderShop});
 })(window);
