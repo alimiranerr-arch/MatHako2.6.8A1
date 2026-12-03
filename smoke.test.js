@@ -141,6 +141,8 @@ test('Görevler güvenli callable üzerinden yükleniyor; envanter ve pazar hata
   assert.ok(features.includes("'0138'"));
   assert.ok(features.includes("'0140'"));
   assert.ok(features.includes("'0136'"));
+  assert.ok(features.includes("if(!c().user.emailVerified)"));
+  assert.ok(features.includes('Oyuncu Pazarı için Gmail adresini doğrulamalısın.'));
   assert.ok(!html.includes('Admin tarafından yayınlanan GIF görevleri'));
 });
 
