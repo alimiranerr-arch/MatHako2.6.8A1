@@ -45,16 +45,9 @@
   if(!box)return;
   if(!c()?.user||!c()?.db){box.textContent='Görevleri görmek için giriş yap.';return;}
   box.textContent='Görevler yükleniyor…';
-  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
-  const date=Object.fromEntries(parts.map(p=>[p.type,p.value]));
-  const today=date.year+'-'+date.month+'-'+date.day;
-  Promise.all([
-   c().db.collection('dailyTasks').where('active','==',true).limit(30).get(),
-   c().db.collection('dailyTaskClaims').where('uid','==',c().user.uid).where('day','==',today).get()
-  ]).then(([taskSnap,claimSnap])=>{
+  call('getDailyTasks',{}).then(result=>{
    box.replaceChildren();
-   const claimed=new Set(claimSnap.docs.map(d=>d.data().taskId));
-   const tasks=taskSnap.docs.map(d=>({id:d.id,...d.data(),claimed:claimed.has(d.id)}));
+   const tasks=Array.isArray(result.data?.tasks)?result.data.tasks:[];
    if(!tasks.length){box.textContent='Şu anda yayınlanmış görev yok.';return;}
    tasks.forEach(t=>{
     const li=document.createElement('li'),title=document.createElement('b'),meta=document.createElement('p'),btn=document.createElement('button');
@@ -74,12 +67,12 @@
     btn.className='btn';btn.textContent=t.claimed?'Ödül alındı':'Ödülü al';btn.disabled=!!t.claimed;
     btn.onclick=()=>call('claimDailyTask',{taskId:t.id}).then(()=>{btn.textContent='Ödül alındı';btn.disabled=true;}).catch(e=>{
      const code=(e.code==='functions/internal'||e.code==='internal'||e.code==='functions/not-found')?'0142':'0136';
-     w.MMError?.show?.(e.message||'Görev ödülü alınamadı.',''+code);
+     w.MMError?.show?.(e.message||'Görev ödülü alınamadı.',code);
     });
     li.append(title,meta,btn);box.appendChild(li);
    });
   }).catch(e=>{
-   const code=(e.code==='functions/internal'||e.code==='internal')?'0142':'0136';
+   const code=(e.code==='functions/internal'||e.code==='internal'||e.code==='functions/not-found')?'0142':'0136';
    box.textContent='Görevler yüklenemedi: '+(e.message||'Bağlantı hatası')+' (Hata kodu: '+code+')';
    w.MMError?.show?.('Görevler yüklenemedi: '+(e.message||'Bağlantı hatası'),code);
    console.warn('Görevler yüklenemedi ['+code+']:',e);
