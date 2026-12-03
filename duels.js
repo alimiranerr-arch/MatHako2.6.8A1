@@ -20,6 +20,12 @@ function stopOnlineWatch(){
 }
 function watchOnline(){
  if(!c()?.db||!c()?.user){stopOnlineWatch();return;}
+ if(!c().user.emailVerified){
+  stopOnline?.();stopOnline=null;
+  const count=$('onlineCount');if(count)count.textContent='—';
+  const names=$('onlineNames');if(names)names.textContent='Çevrimiçi oyuncuları görmek için Gmail adresini doğrula.';
+  return;
+ }
  const refresh=()=>{
   stopOnline?.();stopOnline=null;
   const cutoff=w.firebase.firestore.Timestamp.fromMillis(Date.now()-90000);
