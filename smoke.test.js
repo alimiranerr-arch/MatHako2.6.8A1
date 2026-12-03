@@ -153,6 +153,8 @@ test('Görevler güvenli callable üzerinden yükleniyor; envanter ve pazar hata
   assert.ok(features.includes("call('publishDailyTask',{title,mode:'any'"));
   assert.ok(features.includes("subscribe('teacherRequests','adminTeacherRequestsList','teacher')"));
   assert.ok(features.includes("subscribe('feedback','adminFeedbackList','feedback')"));
+  assert.ok(features.includes("collection('chats').orderBy('createdAt','desc').limit(40)"));
+  assert.ok(features.includes("collection('messageReports')"));
   assert.ok(!html.includes('Admin tarafından yayınlanan GIF görevleri'));
 });
 
