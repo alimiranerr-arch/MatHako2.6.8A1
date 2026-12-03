@@ -273,10 +273,10 @@
    try{
     if(file){
      if(file.size>10*1024*1024||!['image/gif','image/webp','image/png'].includes(file.type))throw Error('GIF, WebP veya PNG; en fazla 10 MB yükle.');
-     const safeName=file.name.replace(/[^\\w.-]/g,'_'),path='taskMedia/'+Date.now()+'_'+safeName,ref=w.firebase.storage().ref(path);
+     const safeName=file.name.replace(/[^\w.-]/g,'_'),path='taskMedia/'+Date.now()+'_'+safeName,ref=w.firebase.storage().ref(path);
      await ref.put(file);gifUrl=await ref.getDownloadURL();
     }
-    if(gifUrl&&!/^https:\\/\\//i.test(gifUrl))throw Error('GIF bağlantısı HTTPS ile başlamalı.');
+    if(gifUrl&&!/^https:\/\//i.test(gifUrl))throw Error('GIF bağlantısı HTTPS ile başlamalı.');
     await call('publishDailyTask',{title,mode:'any',minScore:30,minQuestions:5,reward,gifUrl});
     if(out)out.textContent='Görev yayınlandı. Tamamlamak için herhangi bir modda en az 5 soru ve 30 puan gerekli.';
     if($('admTaskText'))$('admTaskText').value='';if($('admTaskReward'))$('admTaskReward').value='';if($('admTaskGifUrl'))$('admTaskGifUrl').value='';if($('admTaskGifFile'))$('admTaskGifFile').value='';
