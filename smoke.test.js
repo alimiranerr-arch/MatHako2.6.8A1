@@ -170,6 +170,7 @@ test('Çevrimiçi oyuncu durumu güvenli presence kayıtlarıyla izleniyor', () 
   assert.ok(client.includes('setInterval(update,30000)'));
   assert.ok(duels.includes("collection('onlinePresence').where('lastSeen'"));
   assert.ok(duels.includes("if(!c().user.emailVerified)"));
+  assert.ok(duels.includes("count.dataset.adminOverride!=='true'"));
   assert.ok(duels.includes("$('onlineNames')"));
   assert.ok(fs.readFileSync(path.join(root,'index.html'),'utf8').includes('id="onlineNames"'));
   assert.ok(rules.includes('match /onlinePresence/{uid}'));
